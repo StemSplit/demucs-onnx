@@ -75,7 +75,7 @@ pip install "demucs-onnx[export]"      # adds torch + demucs for the export pipe
 from demucs_onnx import separate, separate_stem
 
 # Full 4-stem bag (default). Auto-downloads from HF on first run, auto
-# picks the best execution provider for this host (CoreML / CUDA / DML).
+# picks the best execution provider for this host (CoreML / CUDA / CPU).
 stems = separate("song.mp3")
 # stems: {"drums": ndarray (2, S), "bass": ..., "other": ..., "vocals": ...}
 
@@ -117,6 +117,7 @@ demucs-onnx separate song.mp3 stems/ --mix-stems vocals,drums --mp3
 # Explicit provider override (auto is the default).
 demucs-onnx separate song.mp3 stems/ --providers coreml
 demucs-onnx separate song.mp3 stems/ --providers cuda
+# DirectML is opt-in only and warns: incorrect stems were reported (#2).
 demucs-onnx separate song.mp3 stems/ --providers dml
 
 demucs-onnx list-models
@@ -378,8 +379,9 @@ Real measurements on Apple M4 Pro (8-core CPU, no GPU):
 | PyTorch CPU (single specialist) | 2.09 s | ~29 s | 0.26 |
 | PyTorch MPS (full bag) | 1.0 s | ~12 s | 0.07 |
 
-CUDA / DirectML / CoreML ONNX EPs are all ≥ 5× faster than the CPU EP
-on real GPUs — see the model card on each HF repo for hardware-specific
+CUDA / CoreML ONNX EPs are all ≥ 5× faster than the CPU EP
+on real GPUs. DirectML is not recommended: ~31 GB of VRAM and incorrect stems
+were reported in [#2](https://github.com/StemSplit/demucs-onnx/issues/2) — see the model card on each HF repo for hardware-specific
 numbers.
 
 ## API
@@ -402,8 +404,8 @@ single karaoke instrumental file.
 
 `providers` accepts:
 
-- `"auto"` (default) — auto-detect the best EP for this host (CoreML / CUDA / DML / CPU)
-- A short alias (`"cpu"`, `"coreml"`, `"cuda"`, `"dml"`), an explicit ORT provider name, or a list of either
+- `"auto"` (default) — auto-detect the best EP for this host (CoreML / CUDA / CPU). DirectML is never picked automatically; see [#2](https://github.com/StemSplit/demucs-onnx/issues/2)
+- A short alias (`"cpu"`, `"coreml"`, `"cuda"`, `"dml"`), an explicit ORT provider name, or a list of either. Forcing `"dml"` emits a `RuntimeWarning`
 
 `precision` accepts `"fp32"` (default) or `"fp16weights"`. The latter
 downloads a 166 MB variant per stem (1.91× smaller) with identical

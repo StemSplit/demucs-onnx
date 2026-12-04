@@ -101,6 +101,9 @@ jobs:
       - name: Ruff lint
         run: uv run ruff check src/
 
+      - name: Unit tests
+        run: uv run pytest -q tests/
+
       - name: Verify __version__ / pyproject.toml / git-tag agreement
         shell: bash
         run: |

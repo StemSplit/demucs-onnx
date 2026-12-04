@@ -4,6 +4,22 @@ All notable changes to `demucs-onnx` are documented here. The format is
 based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-03 — stop auto-selecting DirectML
+
+### Changed
+
+- **`providers="auto"` no longer picks DirectML on Windows.**
+  [#2](https://github.com/StemSplit/demucs-onnx/issues/2) reports the
+  DirectML EP peaking at ~31 GB of VRAM on a single 7.8 s chunk of
+  `htdemucs.onnx` and returning incorrect stems even on 2–4 s chunks,
+  while CUDA and CPU were correct (RTX 5090; not yet reproduced by us). Windows now
+  uses CUDA when `onnxruntime-gpu` exposes it, otherwise CPU, with a
+  one-time `RuntimeWarning` when DirectML was available but skipped.
+- **Forcing DirectML** (`providers="dml"` or `"DmlExecutionProvider"`)
+  still works but emits a one-time `RuntimeWarning` linking #2.
+- Install docs now recommend `onnxruntime-gpu` for Windows + NVIDIA and
+  CPU for other Windows GPUs instead of `onnxruntime-directml`.
+
 ## [0.3.4] - 2026-05-22 — CI release pipeline, drop Python 3.10
 
 ### Added

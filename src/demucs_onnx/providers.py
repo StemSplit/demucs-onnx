@@ -10,7 +10,12 @@ The detection is intentionally conservative — we only return a GPU EP if
 that EP is in :func:`onnxruntime.get_available_providers()`. That means
 on macOS arm64 you have to install ``onnxruntime`` 1.17+ (CoreML EP is
 shipped by default in modern wheels). On Linux NVIDIA you need
-``onnxruntime-gpu``. On Windows DML you need ``onnxruntime-directml``.
+``onnxruntime-gpu``. On Windows NVIDIA you need ``onnxruntime-gpu``.
+
+DirectML is **never** picked automatically (since v0.3.5). Issue #2
+reports ~31 GB of VRAM on a single 7.8 s chunk of ``htdemucs.onnx`` and
+incorrect stems even on shorter chunks (RTX 5090; not yet reproduced by
+us). It is still reachable with ``providers="dml"``, which warns.
 
 If the detection thinks you *should* have a GPU EP but ``onnxruntime``
 doesn't expose it, we warn once per session with a fix-it hint.
@@ -73,6 +78,14 @@ def describe_runtime() -> dict[str, object]:
 
 
 _WARNED_NO_GPU = False
+_WARNED_DML = False
+
+#: Why DirectML is excluded from ``auto`` and warned about when forced.
+DML_KNOWN_ISSUE = (
+    "DirectML is not recommended for these models: a user reported ~31 GB "
+    "of VRAM on one 7.8 s chunk and incorrect stems even on shorter chunks "
+    "(https://github.com/StemSplit/demucs-onnx/issues/2)."
+)
 
 
 def _warn_no_gpu_once(reason: str, hint: str) -> None:
@@ -89,6 +102,15 @@ def _warn_no_gpu_once(reason: str, hint: str) -> None:
     )
 
 
+def _warn_dml_once(message: str) -> None:
+    """One-shot warning about DirectML (skipped by auto, or forced)."""
+    global _WARNED_DML
+    if _WARNED_DML:
+        return
+    _WARNED_DML = True
+    warnings.warn(f"demucs-onnx: {message}", RuntimeWarning, stacklevel=3)
+
+
 def auto_select_providers() -> list[str]:
     """Return the best ORT provider list for this host.
 
@@ -103,7 +125,10 @@ def auto_select_providers() -> list[str]:
     3. **Linux** with CUDA EP available — ``CUDAExecutionProvider``. If
        we're on Linux x86_64 but the GPU EP is missing we *don't* warn
        (it's normal to run inference on a CPU-only Linux box).
-    4. **Windows** with DML EP available — ``DmlExecutionProvider``.
+    4. **Windows** with CUDA EP available — ``CUDAExecutionProvider``.
+       DirectML is deliberately skipped even when it is available (see
+       :data:`DML_KNOWN_ISSUE`); if it is the only GPU EP we warn once
+       and use CPU.
     5. **Fallback** — ``CPUExecutionProvider``.
     """
     if in_browser():
@@ -131,10 +156,14 @@ def auto_select_providers() -> list[str]:
         return ["CPUExecutionProvider"]
 
     if system == "Windows":
-        if "DmlExecutionProvider" in avail:
-            return ["DmlExecutionProvider", "CPUExecutionProvider"]
         if "CUDAExecutionProvider" in avail:
             return ["CUDAExecutionProvider", "CPUExecutionProvider"]
+        if "DmlExecutionProvider" in avail:
+            _warn_dml_once(
+                f"{DML_KNOWN_ISSUE} Using CPU instead. On an NVIDIA GPU, "
+                "install `onnxruntime-gpu` for CUDA. Pass providers='dml' "
+                "to force DirectML anyway."
+            )
         return ["CPUExecutionProvider"]
 
     return ["CPUExecutionProvider"]
@@ -158,9 +187,7 @@ def resolve_providers(providers: str | Sequence[str] | None) -> list[str]:
         return auto_select_providers()
 
     if isinstance(providers, str):
-        if providers in PROVIDER_ALIASES:
-            return list(PROVIDER_ALIASES[providers])
-        return [providers]
+        providers = [providers]
 
     expanded: list[str] = []
     for entry in providers:
@@ -177,4 +204,6 @@ def resolve_providers(providers: str | Sequence[str] | None) -> list[str]:
         if p not in seen:
             seen.add(p)
             deduped.append(p)
+    if "DmlExecutionProvider" in deduped:
+        _warn_dml_once(f"{DML_KNOWN_ISSUE} Forcing it anyway as requested.")
     return deduped

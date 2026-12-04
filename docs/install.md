@@ -67,16 +67,26 @@ need a non-default `onnxruntime` wheel:
 |---|---|---|
 | macOS arm64 (M-series) | `onnxruntime>=1.17` (default) | CoreML |
 | Linux + NVIDIA | `onnxruntime-gpu` | CUDA |
-| Windows + DX12 GPU | `onnxruntime-directml` | DirectML |
+| Windows + NVIDIA | `onnxruntime-gpu` | CUDA |
+| Windows, other GPUs | `onnxruntime` | CPU (DirectML is not recommended, see below) |
 | anywhere else | `onnxruntime` | CPU |
 
 ```bash
 # Linux + NVIDIA
 pip install onnxruntime-gpu demucs-onnx
 
-# Windows + DML
-pip install onnxruntime-directml demucs-onnx
+# Windows + NVIDIA
+pip install onnxruntime-gpu demucs-onnx
 ```
+
+!!! warning "DirectML"
+    `auto` never picks DirectML. A user reported ~31 GB of VRAM on a
+    single 7.8 s chunk of `htdemucs.onnx` and incorrect stems even on
+    shorter chunks, on an RTX 5090
+    ([#2](https://github.com/StemSplit/demucs-onnx/issues/2)). We have not
+    reproduced it yet, so treat it as a known issue. AMD and
+    Intel GPU users on Windows should use CPU for now. `--providers dml`
+    still works if you want to test it, and prints a warning.
 
 The `providers="auto"` default in `separate()` and the `--providers
 auto` CLI flag will pick the best available EP for the host. Force
