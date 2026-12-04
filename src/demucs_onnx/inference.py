@@ -419,7 +419,8 @@ def separate(input: PathLike,
             all stems internally; this just filters the returned dict.
         providers: ONNX Runtime execution providers. ``"auto"`` (default)
             picks the best available EP for the host (CoreML on macOS
-            arm64, CUDA on Linux+NVIDIA, DML on Windows, CPU otherwise).
+            arm64, CUDA on NVIDIA, CPU otherwise; DirectML is never
+            auto-selected, see issue #2).
             Pass a short alias (``"cpu"``, ``"coreml"``, ``"cuda"``,
             ``"dml"``), an explicit ORT provider name, or a list of
             either to override.

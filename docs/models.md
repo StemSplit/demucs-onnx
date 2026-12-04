@@ -62,7 +62,7 @@ Single 7.8 s segment on Apple M4 Pro (CPU EP):
 | `separate(model="htdemucs")` (single file, 4 stems) | 1.6 s | ~22 s | 0.20 |
 | `separate(model="htdemucs_6s")` (single file, 6 stems) | 1.6 s | ~22 s | 0.20 |
 
-CUDA / DirectML / CoreML EPs are typically ≥ 5× faster on real GPUs.
+CUDA / CoreML EPs are typically ≥ 5× faster on real GPUs. DirectML is not recommended; incorrect output was reported in [#2](https://github.com/StemSplit/demucs-onnx/issues/2)).
 
 ---
 

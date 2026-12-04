@@ -94,8 +94,8 @@ def _build_parser() -> argparse.ArgumentParser:
                      dest="providers",
                      help=(
                          "ONNX Runtime execution providers. Default: 'auto' "
-                         "(CoreML on macOS, CUDA on Linux+NVIDIA, DML on "
-                         "Windows, CPU otherwise)."
+                         "(CoreML on macOS, CUDA on NVIDIA, CPU otherwise; "
+                         "DirectML is opt-in only, see issue #2)."
                      ))
     sep.add_argument("--provider", default=None, dest="provider_legacy",
                      help=argparse.SUPPRESS)

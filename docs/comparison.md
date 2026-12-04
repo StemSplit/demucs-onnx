@@ -42,7 +42,7 @@ people want most of the time.
 | Install footprint | ~50 MB | ~2 GB |
 | Cold-start time | ~3 s | ~12 s |
 | Inference speed on CPU | **1.31× faster** (onnxruntime CPU EP) | baseline |
-| Inference speed on GPU | 5-10× faster (CUDA / DML / CoreML EPs) | depends on PyTorch GPU support |
+| Inference speed on GPU | 5-10× faster (CUDA / CoreML EPs) | depends on PyTorch GPU support |
 | Memory footprint | ~1.1 GB (specialist) / ~4 GB (bag) | similar |
 | Mobile / browser support | ✅ via ORT iOS / Android / Web | ❌ |
 | Quality | parity-verified to 1.6 × 10⁻⁴ vs PyTorch fp32 | reference |
